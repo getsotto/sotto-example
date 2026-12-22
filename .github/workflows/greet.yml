@@ -1,0 +1,48 @@
+name: Greet first-time contributors
+
+on:
+  # pull_request_target, not pull_request: fork PRs get a read-only token under
+  # pull_request, so posting the greeting would 403. Safe: this job only posts a
+  # comment and never checks out or runs PR code. The script comes from a pinned
+  # getsotto/sotto commit, and the message reaches it as data through env.
+  pull_request_target:
+    types: [opened]
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  greet:
+    name: Greet first-time contributors
+    runs-on: ubuntu-latest
+    steps:
+      # The greeting logic and its tests live in getsotto/sotto. To pick up a fix
+      # made there, move ref to the commit that contains it.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: getsotto/sotto
+          ref: a3fac819640925fdda6b79e56f4834f2c963f19e
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          PR_MESSAGE: |
+            Thanks for your first pull request to the Sotto examples, and welcome.
+
+            A few things that trip up newcomers:
+
+            - Every example follows the same rules. It reads `DEMO_SECRET` from the environment using only the standard library, exits with code `1` when the value is missing or empty, and never prints the value, a prefix or a hash of it.
+            - Please run `python3 scripts/check_examples.py` before pushing (`py -3` on Windows). To check only the languages you have installed, list them, for example `python3 scripts/check_examples.py python go`.
+            - `scripts/check_sotto.py` runs only in CI, so you don't need to run it yourself.
+
+            The full guide is in [CONTRIBUTING.md](https://github.com/getsotto/sotto-example/blob/main/CONTRIBUTING.md). A maintainer will review shortly.
+        with:
+          script: |
+            const greet = require(process.env.GITHUB_WORKSPACE + "/.github/scripts/greet-first-contribution.js");
+            await greet.run({
+              github,
+              context,
+              core,
+              prMessage: process.env.PR_MESSAGE,
+            });
